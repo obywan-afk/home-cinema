@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lars's home cinema</title>
+<meta name="claude:search" content="The film list of a home cinema: 150 films with their IMDb and Rotten Tomatoes scores. Search by title or director, filter by genre, year and minimum score, and sort by rating. A white cinema marquee sign on red shows how many films match. Also: movie list, film ratings, what to watch, movie night picker.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=League+Gothic&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0709);--ink:light-dark(#1b0c0d,#fbeeee);--dim:light-dark(#6a5254,#c9a9ab);--line:light-dark(#e6d9d9,#43201f);--red:light-dark(#b3121d,#7d0d16);--hot:#ffd52e;--field:light-dark(#fff,#2b0e11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+header,.bar,main,footer{padding-inline:max(16px,calc((100vw - 1000px)/2))}
+header{background:var(--red);color:#fff;padding-block:18px 22px}
+h1{font-size:24px;line-height:1.15;font-weight:600;margin:0}
+header p{color:#ffe3e3;margin:2px 0 14px}
+.sign{padding:14px;border-radius:6px;background:radial-gradient(circle,#fff3b8 0 2.5px,var(--hot) 3px 4px,#0000 4.5px) 0 0/14px 14px round #5d070e}
+.board{background:repeating-linear-gradient(#fffdf6 0 53px,#cfc8ba 53px 55px);color:#17110f;padding:0 14px;font:52px/55px "League Gothic",Impact,"Arial Narrow",sans-serif;text-transform:uppercase;text-align:center;height:110px;overflow:hidden}
+.board span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:55px}
+.board span+span{color:#b3121d}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+input,select,button{font:inherit;color:inherit;background:var(--field);border:1px solid light-dark(#a98f91,#7a4a4c);border-radius:6px;min-height:44px}
+input{width:100%;padding:0 12px}select{width:100%;padding:0 8px}button{cursor:pointer;padding:0 14px}
+:focus-visible{outline:3px solid light-dark(#1b0c0d,#ffd52e);outline-offset:2px}
+.find{display:flex;gap:8px}#clear{flex:none}[hidden]{display:none!important}
+#genres{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}
+#genres button{flex:none;border-radius:22px}
+#genres button[aria-pressed=true]{background:#b3121d;border-color:#b3121d;color:#fff}
+#genres small{font-size:13px;opacity:.75;margin-left:3px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0}
+.picks label{font-size:14px;color:var(--dim)}.picks select{display:block;margin-top:3px;color:var(--ink);font-size:16px}
+ol{list-style:none;margin:0;padding:0}
+li{border-top:1px solid var(--line);padding:16px 0;display:grid;gap:10px}
+h2{font-size:20px;line-height:1.2;font-weight:600;margin:0}
+p{margin:3px 0 0;color:var(--dim);font-size:15px}
+.s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.s>*{display:block;border-radius:6px;padding:6px 10px;background:light-dark(#f7efef,#2f1114);color:inherit;text-decoration:none;font-size:13px;line-height:1.3}
+.s b{display:block;font:32px/1.05 "League Gothic",Impact,"Arial Narrow",sans-serif;letter-spacing:.01em}
+.s .top{background:var(--hot);color:#1b0c0d}
+#none{padding:36px 0;text-align:center}#none button{margin-top:14px}
+footer{padding-block:20px 40px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+@media(min-width:680px){li{grid-template-columns:minmax(0,1fr) 330px;align-items:center;gap:24px}#genres{flex-wrap:wrap}.board{font-size:54px}}
+</style></head><body>
+<header><h1>Lars's home cinema</h1>
+<p>4K laser projector, 5.1.2 sound. Pick a film.</p>
+<div class="sign"><div class="board" id="count" role="status"><span>Tonight</span><span>150 films</span></div></div></header>
+<div class="bar"><div class="find"><input id="q" type="search" placeholder="Search title or director" aria-label="Search title or director" autocomplete="off"><button id="clear" hidden>Clear</button></div>
+<div id="genres" role="group" aria-label="Genres"></div></div>
+<main><div class="picks">
+<label>Sort by<select id="sort"><option value="i">IMDb</option><option value="c">Critics</option><option value="a">Audience</option><option value="y">Newest</option><option value="t">Title A–Z</option></select></label>
+<label>Years<select id="era"><option value="">All years</option><option value="new">2025–26</option><option value="old">Before 2025</option></select></label>
+<label>IMDb score<select id="min"><option value="0">Any</option><option>6</option><option>7</option><option>8</option></select></label></div>
+<ol id="list"></ol>
+<div id="none" hidden>Nothing on with these filters.<br><button id="reset">Show all films</button></div></main>
+<footer><b>The setup:</b> films stream from a Synology NAS to an Apple TV 4K, through an Onkyo TX-NR7100 to Canton speakers in 5.1.2, with two overhead, and onto a NexiGo TriVision Ultra.<br><br>Yellow marks 8.0 or more on IMDb and 90% or more on Rotten Tomatoes. RT is Rotten Tomatoes. The small number after IMDb is how many people voted. Tap a score to open its page. A dash means no score was available. Scores looked up in December 2026.</footer>
+<script>
+{
+// [title, year, director, genre, imdb, votes, critics %, audience %, other title, note, imdb id, rt slug]
+const films=[
+["Allen", 2026, "Daley Pearson, Jeffrey Walker", "Family", 5.3, 2616, null, 49, "", "Australian sci-fi family film", "tt37675123", "allen"],
+["Backrooms", 2026, "Kane Parsons", "Horror", 6.7, 269899, 85, 74, "", "", "tt26657236", "backrooms"],
+["Bad Day", 2026, "Jake Szymanski", "Action", 5.7, 17980, 33, 46, "", "Action comedy", "tt37593192", "bad_day_2026"],
+["Bagarre", 2026, "Julien Royal", "Action", 5.4, 706, null, null, "", "French action comedy; English title Brawl (IMDb) or Brawlers (Rotten Tomatoes)", "tt34724686", "brawlers_2025"],
+["Batman: Knightfall Part 2: Knightquest", 2026, "", "Animation", 7.3, 3342, null, 92, "", "", "tt38807532", "batman_knightfall_part_2_knightquest"],
+["The Beast", 2026, "Renny Harlin", "Action", 4.3, 4160, 50, 49, "The Beast - Caccia al presidente", "Not certain this is the right film, so the scores may belong to another one", "tt29256561", "the_beast_2026"],
+["Being Heumann", 2026, "Sian Heder", "Drama", 6.9, 3104, 89, 83, "", "", "tt15095848", "being_heumann"],
+["By Any Means", 2026, "Elegance Bratton", "Crime", 6.5, 13572, 48, 88, "", "", "tt34379051", "by_any_means_2026"],
+["Campioni", 2026, "", "Other", 6.0, 316, null, null, "", "Not certain this is the right film, so the scores may belong to another one", "tt39385923", "the_champs"],
+["The Cat in the Hat", 2026, "Alessandro Carloni, Erica Rivinoja", "Animation", 6.3, 4075, 49, 87, "", "Not the 2003 film", "tt2321555", "the_cat_in_the_hat"],
+["Chor Nikal Ke Bhaga 2", 2026, "Ajay Singh", "Thriller", 7.4, 6175, null, null, "Colpo in alto mare", "Hindi", "tt38354266", "chor_nikal_ke_bhaga_2"],
+["Christmas at the Kringles", 2026, "Kevin Lewis", "Horror comedy", 4.2, 876, 3, 37, "", "", "tt42588704", "christmas_at_the_kringles"],
+["The Christmas Switch", 2026, "Adam Pålsson", "Comedy", 5.4, 5317, null, 22, "", "Not certain this is the right film, so the scores may belong to another one", "tt39313557", "the_christmas_switch_2026"],
+["Clashing Through the Snow", 2026, "Carlson Young", "Romance", 5.7, 12010, 47, 59, "Scontrarsi a Natale", "", "tt39316936", "clashing_through_the_snow"],
+["Clayface", 2026, "James Watkins", "Horror", 7.3, 92626, 77, 94, "", "DC film", "tt34890576", "clayface"],
+["Club Kid", 2026, "Jordan Firstman", "Comedy", 8.0, 10758, 98, 97, "", "", "tt38058097", "club_kid"],
+["Coyote vs. Acme", 2026, "Dave Green", "Animation", 7.2, 60916, 96, 94, "", "", "tt1756855", "coyote_vs_acme"],
+["The Death of Robin Hood", 2026, "Michael Sarnoski", "Drama", 6.0, 30377, 70, 55, "Robin Hood - Il prezzo del sangue", "", "tt32273171", "the_death_of_robin_hood"],
+["Diary of a Wimpy Kid Christmas: The Getaway", 2026, "Matt Danner", "Animation", 5.3, 658, null, null, "Diario di una schiappa a Natale - Una vacanza da panico", "", "tt48503221", "diary_of_a_wimpy_kid_christmas_the_getaway"],
+["The Dog Stars", 2026, "Ridley Scott", "Sci-Fi", 6.2, 52367, 41, 69, "", "", "tt21285562", "the_dog_stars"],
+["Dreamquil", 2026, "Alex Prager", "Sci-Fi", 5.0, 875, 33, null, "", "", "tt27733119", "dreamquil"],
+["Drummer Boy", 2026, "Ben Smallbone, Joel David Smallbone", "Musical", 6.9, 4357, 71, 94, "", "", "tt10098420", "drummer_boy"],
+["El niño", 2026, "Mariano Barroso", "Drama", 5.7, 786, null, null, "Il bambino", "Not certain this is the right film, so the scores may belong to another one", "tt36823912", "the_child_2026"],
+["En nombre de otro", 2026, "Oriol Paulo", "Thriller", 7.5, 26073, 80, 86, "In nome di altri", "Spanish; English title Proxies", "tt38973703", "proxies"],
+["Felicidades", 2026, "Álex de la Iglesia", "Comedy", 3.8, 857, null, null, "Un compleanno disastroso", "Spanish-language, Argentina; English title Crappy Birthday to You", "tt39379537", "crappy_birthday_to_you"],
+["Fjord", 2026, "Cristian Mungiu", "Drama", 7.4, 17033, 91, 88, "", "", "tt35410859", "fjord"],
+["The Further Mis-Adventures of Cliff Booth", 2026, "David Fincher", "Drama", 7.4, 33461, 78, 90, "", "", "tt36408401", "the_further_mis-adventures_of_cliff_booth"],
+["The Gallerist", 2026, "Cathy Yan", "Thriller", 5.5, 7523, 44, 60, "", "", "tt34382912", "the_gallerist"],
+["Ghost Soldier", 2026, "William Eubank", "Action", 6.3, 3405, 42, 90, "", "", "tt38686316", "ghost_soldier"],
+["Give Me Some Sugah", 2026, "Tasha Smith", "Drama", 6.8, 5121, 91, 79, "", "", "tt38884617", "give_me_some_sugah"],
+["Guarding Stars", 2026, "Elizabeth Allen Rosenbaum", "Romance", 6.1, 21839, 86, 69, "", "", "tt6611324", "guarding_stars"],
+["Heartland", 2026, "Shana Feste", "Thriller", 5.5, 8975, 51, 60, "", "Not the TV series", "tt38213251", "heartland_2026"],
+["Hope", 2026, "Na Hong-jin", "Sci-Fi", 6.5, 44420, 79, 76, "Hope (Hopeu)", "Korean", "tt27369017", "hope_2026"],
+["How to Rob a Bank", 2026, "David Leitch", "Action", 6.2, 14882, 42, 80, "Come rapinare una banca", "", "tt35866986", "how_to_rob_a_bank_2026"],
+["The Hunchback, Soul of Paris", 2026, "Jean-François Richet", "Drama", 6.0, 6423, null, 39, "Quasimodo, l'anima di Parigi", "French; original title Quasimodo, l'âme de Paris", "tt37267166", "the_hunchback_soul_of_paris"],
+["I Play Rocky", 2026, "Peter Farrelly", "Drama", 8.1, 35466, 87, 98, "", "About the making of Rocky", "tt11995650", "i_play_rocky"],
+["Ice Cream Man", 2026, "Eli Roth", "Horror", 4.1, 12164, 25, 46, "", "Not the 1995 film", "tt36893729", "ice_cream_man_2026"],
+["Il ministero dell'amore", 2026, "Giacomo Ciarrapico, Luca Vendruscolo", "Comedy", 6.2, 276, null, null, "", "Italian; English title Ministry of Love", "tt37543981", ""],
+["In a Holidaze", 2026, "Tiffany Paulsen", "Romance", 5.6, 12184, 43, 36, "In a Holidaze - Un Natale tutto da rifare", "", "tt34691287", "in_a_holidaze"],
+["The Invite", 2026, "Olivia Wilde", "Comedy", 7.3, 124810, 95, 89, "The Invite - Il piacere è tutto nostro", "", "tt14173636", "the_invite"],
+["Klara and the Sun", 2026, "Taika Waititi", "Sci-Fi", 6.2, 6972, 25, 74, "Klara e il sole", "", "tt14371256", "klara_and_the_sun"],
+["La bola negra", 2026, "Javier Ambrossi, Javier Calvo", "Drama", 8.0, 26416, 87, 97, "", "Spanish", "tt35511966", "la_bola_negra"],
+["Lee Cronin's The Mummy", 2026, "Lee Cronin", "Horror", 6.1, 81493, 45, 71, "", "", "tt32612507", "lee_cronins_the_mummy"],
+["Madden", 2026, "David O. Russell", "Drama", 5.5, 10871, 18, 48, "", "", "tt24818230", "madden"],
+["The Man with the Bag", 2026, "Adam Shankman", "Family", 5.6, 32700, 24, 50, "Missione: salvare il Natale", "", "tt16995302", "the_man_with_the_bag"],
+["Never Surrender", 2026, "Sidharta Tata", "Action", 6.1, 2263, null, null, "", "Indonesian; original title Serangan Balik", "tt39370926", "never_surrender_2026"],
+["The Odyssey", 2026, "Christopher Nolan", "Adventure", 8.3, 645212, 94, 96, "Odissea", "", "tt33764258", "the_odyssey_2026"],
+["One Night Only", 2026, "Will Gluck", "Romance", 6.0, 22243, 44, 74, "One Night Only - Quando tutto è possibile", "", "tt37853455", "one_night_only_2026"],
+["The Only Living Pickpocket in New York", 2026, "Noah Segan", "Crime", 7.0, 12093, 97, 90, "L'unico borseggiatore rimasto a New York", "", "tt36482679", "the_only_living_pickpocket_in_new_york"],
+["Other Mommy", 2026, "Rob Savage", "Horror", 5.3, 34644, 19, 47, "Mammina", "", "tt36586020", "other_mommy"],
+["Paper Tiger", 2026, "James Gray", "Crime", 6.7, 12178, 87, 70, "", "", "tt34385689", "paper_tiger"],
+["Perfectos mentirosos", 2026, "Jesús Colmenar", "Romance", 5.3, 1587, null, null, "Perfetti bugiardi", "Spanish; English title Perfect Liars", "tt18351090", "perfect_liars"],
+["Permafrost", 2026, "Patrik Eklund", "Action", 5.9, 2835, null, null, "", "Swedish action comedy", "tt39396318", "permafrost_2026"],
+["Practical Magic 2", 2026, "Susanne Bier", "Fantasy", 5.9, 25907, 36, 90, "", "", "tt32588798", "practical_magic_2"],
+["Rain Catcher", 2026, "Michele Fiascaris", "Thriller", 5.1, 341, null, null, "", "IMDb lists it as The Watcher", "tt39480279", "rain_catcher"],
+["Ramayana: Rise of a Legend", 2026, "Nitesh Tiwari", "Fantasy", 8.0, 53206, 78, 92, "", "Indian; also listed as Ramayana: Part One", "tt27988879", "ramayana_rise_of_a_legend"],
+["Ray Gunn", 2026, "Brad Bird", "Animation", 7.4, 26214, 90, 96, "", "", "tt18270542", "ray_gunn"],
+["Resident Evil", 2026, "Zach Cregger", "Horror", 7.4, 208504, 96, 90, "", "Not the 2002 film", "tt35538033", "resident_evil_2026"],
+["Rose of Nevada", 2026, "Mark Jenkin", "Drama", 6.2, 4673, 92, 54, "", "May be listed as 2025", "tt35674521", "rose_of_nevada"],
+["Runner", 2026, "Scott Waugh", "Action", 6.2, 27951, 79, 89, "The Rush - Corsa contro il tempo", "", "tt31349844", "runner_2026"],
+["Scary Movie", 2026, "Michael Tiddes", "Horror comedy", 4.7, 68392, 23, 62, "", "Not the 2000 film", "tt32093575", "scary_movie_2026"],
+["Sense and Sensibility", 2026, "Georgia Oakley", "Romance", 7.1, 16849, 78, 88, "", "Not the 1995 film", "tt13609648", "sense_and_sensibility_2026"],
+["Son Yemek", 2026, "Özcan Deniz", "Romance", 5.3, 1048, null, null, "Profumo di bergamotto", "Turkish; English title Last Meal", "tt50016818", "last_meal_2026"],
+["Spider-Man: Brand New Day", 2026, "Destin Daniel Cretton", "Action", 7.8, 442611, 90, 97, "", "", "tt22084616", "spider_man_brand_new_day"],
+["Teenage Sex and Death at Camp Miasma", 2026, "Jane Schoenbrun", "Horror", 6.4, 31453, 93, 78, "Camp Miasma - Adolescenza, sesso e morte", "", "tt35298123", "teenage_sex_and_death_at_camp_miasma"],
+["Verity", 2026, "Michael Showalter", "Thriller", 6.0, 50459, 31, 71, "", "", "tt32261958", "verity"],
+["Vicentina Pede Desculpas", 2026, "Gabriel Martins", "Drama", 6.5, 469, null, null, "A nome di mio figlio", "Brazilian; English title On Behalf of My Son", "tt33402927", "on_behalf_of_my_son"],
+["Way of the Warrior Kid", 2026, "McG", "Family", 6.4, 8494, 36, 84, "Scuola per guerrieri coraggiosi", "", "tt32213169", "way_of_the_warrior_kid"],
+["Whalefall", 2026, "Brian Duffield", "Thriller", 6.3, 23717, 75, 80, "", "", "tt28535715", "whalefall"],
+["Wildwood", 2026, "Travis Knight", "Animation", 8.4, 50928, 97, 96, "", "", "tt2056785", "wildwood"],
+["You Can See Everything", 2026, "Nathan Fielder, Lance Oppenheim", "Documentary", 8.6, 103030, 95, 95, "", "", "tt45368240", "you_can_see_everything"],
+["Your Mother Your Mother Your Mother", 2026, "Bassam Tariq", "Crime", 6.5, 13905, 95, 91, "", "", "tt35856037", "your_mother_your_mother_your_mother"],
+["Beast of War", 2025, "Kiah Roache-Turner", "Horror", 5.4, 5205, 90, 54, "", "", "tt29468874", "beast_of_war"],
+["Good Luck, Have Fun, Don't Die", 2025, "Gore Verbinski", "Sci-Fi", 7.0, 92051, 82, 84, "", "", "tt1341338", "good_luck_have_fun_dont_die"],
+["If I Had Legs I'd Kick You", 2025, "Mary Bronstein", "Drama", 6.6, 44307, 92, 79, "Se solo potessi ti prenderei a calci", "", "tt18382850", "if_i_had_legs_id_kick_you"],
+["It Ends", 2025, "Alexander Ullom", "Horror", 5.8, 11761, 94, 60, "", "", "tt35519455", "it_ends"],
+["Kokuho", 2025, "Lee Sang-il", "Drama", 7.5, 7303, 95, 96, "", "Japanese", "tt35231039", "kokuho"],
+["Obsession", 2025, "Curry Barker", "Horror", 7.8, 464898, 93, 94, "", "", "tt37287335", "obsession_2025"],
+["Thunderbolts*", 2025, "Jake Schreier", "Action", 7.1, 329099, 88, 93, "", "", "tt20969586", "thunderbolts"],
+["Infinity Pool", 2023, "Brandon Cronenberg", "Horror", 6.0, 76564, 87, 52, "", "", "tt10365998", "infinity_pool_2023"],
+["John Wick: Chapter 4", 2023, "Chad Stahelski", "Action", 7.6, 425651, 94, 93, "", "", "tt10366206", "john_wick_chapter_4"],
+["Strange Darling", 2023, "JT Mollner", "Thriller", 7.0, 74948, 96, 85, "", "", "tt22375054", "strange_darling"],
+["The Menu", 2022, "Mark Mylod", "Thriller", 7.1, 527733, 88, 76, "", "", "tt9764362", "the_menu"],
+["Violent Night", 2022, "Tommy Wirkola", "Action", 6.7, 129415, 74, 88, "", "", "tt12003946", "violent_night"],
+["Copshop", 2021, "Joe Carnahan", "Action", 6.2, 47372, 83, 74, "", "", "tt5748448", "copshop"],
+["Dune: Part One", 2021, "Denis Villeneuve", "Sci-Fi", 8.0, 1131845, 83, 90, "Dune", "", "tt1160419", "dune_2021"],
+["Avengers: Endgame", 2019, "Anthony Russo, Joe Russo", "Action", 8.4, 1528782, 94, 96, "Avengers Endgame Encore (2026)", "2026 re-release with about 4 extra minutes; ratings are probably under the 2019 film", "tt4154796", "avengers_endgame"],
+["John Wick: Chapter 3 - Parabellum", 2019, "Chad Stahelski", "Action", 7.4, 493997, 89, 95, "", "", "tt6146586", "john_wick_chapter_3_parabellum"],
+["Interstellar", 2014, "Christopher Nolan", "Sci-Fi", 8.7, 2652250, 73, 87, "", "", "tt0816692", "interstellar_2014"],
+["The Hunger Games", 2012, "Gary Ross", "Sci-Fi", 7.2, 1120268, 85, 81, "", "", "tt1392170", "the_hunger_games"],
+["Limitless", 2011, "Neil Burger", "Thriller", 7.4, 659305, 68, 74, "", "", "tt1219289", "limitless"],
+["Tucker & Dale vs. Evil", 2010, "Eli Craig", "Horror comedy", 7.5, 213559, 86, 85, "", "", "tt1465522", "tucker_and_dale_vs_evil"],
+["Hellboy II: The Golden Army", 2008, "Guillermo del Toro", "Fantasy", 7.0, 301965, 86, 71, "", "", "tt0411477", "hellboy_2_the_golden_army"],
+["In Bruges", 2008, "Martin McDonagh", "Crime", 7.9, 503314, 84, 87, "", "", "tt0780536", "in_bruges"],
+["Inside Man", 2006, "Spike Lee", "Crime", 7.6, 433441, 86, 85, "", "", "tt0454848", "inside_man"],
+["Miami Vice", 2006, "Michael Mann", "Crime", 6.1, 135781, 47, 43, "", "", "tt0430357", "miami_vice"],
+["The Chronicles of Narnia: The Lion, the Witch and the Wardrobe", 2005, "Andrew Adamson", "Fantasy", 6.9, 467557, 76, 61, "", "", "tt0363771", "chronicles_of_narnia_lion_witch_wardrobe"],
+["Kill Bill: The Whole Bloody Affair", 2004, "Quentin Tarantino", "Action", 8.6, 75059, 100, 99, "", "Vol. 1 and 2 combined; may be listed under a later release year", "tt6019206", "kill_bill_the_whole_bloody_affair"],
+["Mysterious Skin", 2004, "Gregg Araki", "Drama", 7.6, 88019, 86, 89, "", "", "tt0370986", "mysterious_skin"],
+["Dog Soldiers", 2002, "Neil Marshall", "Horror", 6.8, 72590, 83, 79, "", "", "tt0280609", "dog_soldiers"],
+["The Transporter", 2002, "Louis Leterrier, Corey Yuen", "Action", 6.8, 343173, 52, 73, "", "", "tt0293662", "transporter"],
+["We Were Soldiers", 2002, "Randall Wallace", "War", 7.2, 162387, 62, 84, "", "", "tt0277434", "we_were_soldiers"],
+["A.I. Artificial Intelligence", 2001, "Steven Spielberg", "Sci-Fi", 7.2, 345835, 76, 64, "", "", "tt0212720", "ai_artificial_intelligence"],
+["Detroit Rock City", 1999, "Adam Rifkin", "Comedy", 6.8, 42413, 56, 82, "", "", "tt0165710", "detroit_rock_city"],
+["Beavis and Butt-Head Do America", 1996, "Mike Judge", "Animation", 6.8, 63677, 67, 70, "", "", "tt0115641", "beavis_and_butt_head_do_america"],
+["The English Patient", 1996, "Anthony Minghella", "Romance", 7.4, 216709, 85, 83, "", "", "tt0116209", "english_patient"],
+["The Nutty Professor", 1996, "Tom Shadyac", "Comedy", 5.7, 133796, 65, 44, "", "Not the 1963 film", "tt0117218", "the_nutty_professor_1996"],
+["Die Hard with a Vengeance", 1995, "John McTiernan", "Action", 7.6, 436581, 60, 83, "", "", "tt0112864", "die_hard_with_a_vengeance"],
+["Vampire in Brooklyn", 1995, "Wes Craven", "Horror comedy", 4.7, 27438, 14, 31, "", "", "tt0114825", "vampire_in_brooklyn"],
+["Falling Down", 1993, "Joel Schumacher", "Thriller", 7.5, 231939, 75, 84, "", "", "tt0106856", "falling_down"],
+["Farewell My Concubine", 1993, "Chen Kaige", "Drama", 8.1, 38232, 90, 93, "", "Chinese", "tt0106332", "farewell_my_concubine"],
+["The Fugitive", 1993, "Andrew Davis", "Thriller", 7.8, 353433, 96, 89, "", "", "tt0106977", "1046129-fugitive"],
+["Die Hard 2", 1990, "Renny Harlin", "Action", 7.2, 413885, 68, 70, "", "", "tt0099423", "die_hard_2_1990"],
+["Home Alone", 1990, "Chris Columbus", "Family", 7.8, 775646, 67, 81, "", "", "tt0099785", "home_alone"],
+["Pretty Woman", 1990, "Garry Marshall", "Romance", 7.1, 416271, 67, 68, "", "", "tt0100405", "pretty_woman"],
+["Kiki's Delivery Service", 1989, "Hayao Miyazaki", "Animation", 7.8, 194890, 98, 89, "", "", "tt0097814", "kikis_delivery_service"],
+["Santa Sangre", 1989, "Alejandro Jodorowsky", "Horror", 7.4, 26245, 88, 86, "", "", "tt0098253", "santa_sangre"],
+["Die Hard", 1988, "John McTiernan", "Action", 8.2, 1053493, 94, 94, "", "", "tt0095016", "die_hard"],
+["Crocodile Dundee", 1986, "Peter Faiman", "Comedy", 6.7, 126412, 87, 60, "", "", "tt0090555", "crocodile_dundee"],
+["Matador", 1986, "Pedro Almodóvar", "Thriller", 6.9, 14436, 93, 77, "", "Spanish", "tt0091495", "matador"],
+["Come and See", 1985, "Elem Klimov", "War", 8.3, 129286, 90, 95, "", "", "tt0091251", "come_and_see"],
+["Wheels on Meals", 1984, "Sammo Hung", "Action", 7.0, 17810, null, 82, "", "", "tt0087578", "wheels_on_meals"],
+["Chained Heat", 1983, "Paul Nicholas", "Crime", 5.0, 2934, 63, 41, "", "", "tt0085318", "chained_heat"],
+["Le dernier combat", 1983, "Luc Besson", "Sci-Fi", 6.7, 7196, 63, 67, "", "", "tt0085426", "le_dernier_combat"],
+["WarGames", 1983, "John Badham", "Thriller", 7.1, 124529, 93, 76, "", "", "tt0086567", "wargames"],
+["The Thing", 1982, "John Carpenter", "Horror", 8.2, 545823, 84, 92, "", "Not the 2011 prequel", "tt0084787", "1021244-thing"],
+["The Amityville Horror", 1979, "Stuart Rosenberg", "Horror", 6.2, 50431, 33, 52, "", "Not the 2005 remake", "tt0078767", "the_amityville_horror"],
+["The Brood", 1979, "David Cronenberg", "Horror", 6.8, 39239, 84, 68, "", "", "tt0078908", "brood"],
+["Meatballs", 1979, "Ivan Reitman", "Comedy", 6.2, 26680, 72, 57, "", "", "tt0079540", "meatballs"],
+["Nosferatu the Vampyre", 1979, "Werner Herzog", "Horror", 7.3, 50524, 93, 83, "", "Not the 1922 or 2024 film", "tt0079641", "nosferatu_the_vampyre"],
+["Phantasm", 1979, "Don Coscarelli", "Horror", 6.5, 46041, 71, 67, "", "", "tt0079714", "phantasm"],
+["Stalker", 1979, "Andrei Tarkovsky", "Sci-Fi", 8.0, 159782, 100, 92, "", "", "tt0079944", "1043378-stalker"],
+["The Warriors", 1979, "Walter Hill", "Action", 7.5, 122454, 88, 88, "", "", "tt0080120", "1023205-warriors"],
+["Halloween", 1978, "John Carpenter", "Horror", 7.7, 350957, 97, 89, "", "Not the 2007 or 2018 film", "tt0077651", "1009113-halloween"],
+["Logan's Run", 1976, "Michael Anderson", "Sci-Fi", 6.8, 67147, 60, 67, "", "", "tt0074812", "logans_run"],
+["Rocky", 1976, "John G. Avildsen", "Drama", 8.1, 714739, 95, 69, "", "", "tt0075148", "1017776-rocky"],
+["The Holy Mountain", 1973, "Alejandro Jodorowsky", "Fantasy", 7.7, 53869, 88, 88, "", "", "tt0071615", "holy_mountain"],
+["Solaris", 1972, "Andrei Tarkovsky", "Sci-Fi", 7.9, 106159, 92, 89, "", "Not the 2002 remake", "tt0069293", "solaris_1976"],
+["What Have You Done to Solange?", 1972, "Massimo Dallamano", "Horror", 6.9, 6714, 71, 77, "", "Italian giallo", "tt0068416", "what_have_you_done_to_solange"],
+["The Devils", 1971, "Ken Russell", "Drama", 7.8, 28491, 55, 87, "", "", "tt0066993", "the_devils"],
+["Accident", 1967, "Joseph Losey", "Drama", 6.8, 5569, 76, 71, "", "", "tt0061328", "1000218-accident"],
+["Doctor Zhivago", 1965, "David Lean", "Romance", 7.9, 88693, 81, 88, "", "", "tt0059113", "1006037-doctor_zhivago"],
+["The Pink Panther", 1963, "Blake Edwards", "Comedy", 7.0, 63059, 89, 78, "", "Not the 2006 film", "tt0057413", "1016338-pink_panther"],
+["The Music Man", 1962, "Morton DaCosta", "Musical", 7.7, 21244, 95, 85, "", "", "tt0056262", "1014453-music_man"],
+["Sanjuro", 1962, "Akira Kurosawa", "Action", 8.0, 44217, 100, 95, "Tsubaki Sanjuro", "Japanese", "tt0056443", "sanjuro"],
+["Horror of Dracula", 1958, "Terence Fisher", "Horror", 7.2, 30993, 89, 81, "Dracula (US cut)", "", "tt0051554", "horror_of_dracula"],
+["Killer's Kiss", 1955, "Stanley Kubrick", "Crime", 6.5, 29076, 81, 58, "", "", "tt0048254", "killers_kiss"],
+["Cinderella", 1950, "Clyde Geronimi, Wilfred Jackson, Hamilton Luske", "Animation", 7.3, 191090, 95, 80, "", "", "tt0042332", "cinderella"],
+["Out of the Past", 1947, "Jacques Tourneur", "Crime", 7.9, 45727, 88, 92, "", "Film noir", "tt0039689", "out_of_the_past"],
+["The Shop Around the Corner", 1940, "Ernst Lubitsch", "Romance", 8.0, 46503, 99, 91, "", "", "tt0033045", "shop_around_the_corner"]
+];
+const $=id=>document.getElementById(id), KEY='movie-scores';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const F=films.map(([t,y,d,g,i,v,c,a,o,n,im,rt])=>({t,y,d,g,i,v,c,a,o,n,im,rt,find:norm([t,d,o,n].join(' '))}));
+const count={};F.forEach(f=>count[f.g]=(count[f.g]||0)+1);
+const genres=Object.keys(count).sort((a,b)=>(a==='Other')-(b==='Other')||count[b]-count[a]||a.localeCompare(b));
+let on=new Set();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){on=new Set(s.g.filter(g=>count[g]));for(const k of['q','sort','era','min'])$(k).value=s[k]}}catch{}
+for(const k of['sort','era','min'])if($(k).selectedIndex<0)$(k).selectedIndex=0;
+$('min').querySelectorAll('option:not([value])').forEach(o=>{o.value=o.text;o.text+='.0+'});
+$('genres').innerHTML=[...new Set(['All',...on,...genres])].map(g=>`<button data-g="${esc(g)}">${esc(g)} <small>${count[g]||F.length}</small></button>`).join('');
+const votes=v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?Math.round(v/1e3)+'k':v;
+const cell=(href,val,unit,label,top)=>{const tag=href?'a':'span';
+  return `<${tag}${href?` href="${href}" target="_blank" rel="noopener"`:''}${val!==null&&val>=top?' class="top"':''}><b>${val===null?'–':(unit?val+unit:val.toFixed(1))}</b>${label}</${tag}>`};
+const row=f=>{const rt=f.rt&&'https://www.rottentomatoes.com/m/'+f.rt;
+  return `<li><div><h2>${esc(f.t)}</h2><p>${f.y} · ${esc(f.g)} · ${esc(f.d)}</p>${f.o?`<p>Also listed as ${esc(f.o)}</p>`:''}${f.n?`<p>${esc(f.n)}</p>`:''}</div><div class="s">`
+  +cell('https://www.imdb.com/title/'+f.im+'/',f.i,'','IMDb · '+votes(f.v),8)+cell(rt,f.c,'%','RT critics',90)+cell(rt,f.a,'%','RT audience',90)+'</div></li>'};
+function draw(){
+  const q=norm($('q').value.trim()),k=$('sort').value,era=$('era').value,min=+$('min').value;
+  const hit=F.filter(f=>(!on.size||on.has(f.g))&&f.find.includes(q)&&(!era||(f.y>=2025)===(era==='new'))&&(!min||f.i>=min));
+  hit.sort((a,b)=>(k==='t'?0:(b[k]??-1)-(a[k]??-1))||(k==='t'?0:b.i-a.i)||a.t.localeCompare(b.t));
+  $('list').innerHTML=hit.map(row).join('');$('none').hidden=hit.length>0;
+  let sign=[...on].join(' + ')||'Tonight';if(sign.length>24)sign=on.size+' genres';
+  $('count').innerHTML=`<span style="font-size:min(1em,calc((100vw - 90px)*1.7/${sign.length}))">${esc(sign)}</span><span>${hit.length} ${hit.length===1?'film':'films'}</span>`;
+  $('genres').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==='All'?!on.size:on.has(b.dataset.g)));
+  $('clear').hidden=!(on.size||q||era||min);
+  try{localStorage.setItem(KEY,JSON.stringify({g:[...on],q:$('q').value,sort:k,era,min:$('min').value}))}catch{}
+}
+function change(){draw();const top=document.querySelector('header').offsetHeight;if(scrollY>top)scrollTo(0,top)}
+$('genres').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(!g)return;if(g==='All')on.clear();else on.has(g)?on.delete(g):on.add(g);change()};
+$('q').oninput=change;for(const k of['sort','era','min'])$(k).onchange=change;
+$('reset').onclick=$('clear').onclick=()=>{on.clear();$('q').value='';$('era').value='';$('min').value='0';change();$('genres').scrollLeft=0};
+draw();
+}
+</script></body></html>
